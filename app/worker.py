@@ -53,7 +53,7 @@ class TicketWorker:
         async with self.session_factory() as session:
             recovered = await repository.reset_processing_tickets(session)
         if recovered:
-            logger.info("Reset %d orphaned ticket(s) to pending", recovered)
+            print(f"[worker] recovered {recovered} in-flight ticket(s) -> pending")
 
         self._stopping = False
         self._wake.set()
@@ -68,6 +68,7 @@ class TicketWorker:
             self._loop_task = None
 
         if self._tasks:
+            print(f"[worker] shutting down, draining {len(self._tasks)} in-flight ticket(s)...")
             _, pending = await asyncio.wait(self._tasks, timeout=self.shutdown_timeout)
             for task in pending:
                 task.cancel()
@@ -75,7 +76,9 @@ class TicketWorker:
                 await asyncio.gather(*pending, return_exceptions=True)
 
         async with self.session_factory() as session:
-            await repository.reset_processing_tickets(session)
+            reset = await repository.reset_processing_tickets(session)
+        if reset:
+            print(f"[worker] shutdown reset {reset} unfinished ticket(s) -> pending")
 
     async def _loop(self) -> None:
         while not self._stopping:
@@ -105,16 +108,20 @@ class TicketWorker:
         task.add_done_callback(lambda _: self._wake.set())
 
     async def _handle(self, ticket: Ticket) -> None:
+        print(f"[ticket:{ticket.id}] claimed -> processing")
         try:
             result, attempts = await self._classify_with_retries(ticket)
         except Exception as exc:
             if self._stopping:
+                print(f"[ticket:{ticket.id}] interrupted by shutdown -> returning to pending")
                 return
+            error_msg = f"{type(exc).__name__}: {exc}"
+            print(f"[ticket:{ticket.id}] failed after {self.max_retries} attempts: {error_msg}")
             async with self.session_factory() as session:
                 await repository.mark_ticket_failed(
                     session,
                     ticket.id,
-                    f"{type(exc).__name__}: {exc}",
+                    error_msg,
                     attempts=self.max_retries,
                 )
             return
@@ -127,11 +134,16 @@ class TicketWorker:
                 attempts=attempts,
                 prompt_version=self.prompt_version,
             )
+        print(
+            f"[ticket:{ticket.id}] classified -> category={result.category}, "
+            f"priority={result.priority} (attempts={attempts})"
+        )
 
     async def _classify_with_retries(
         self, ticket: Ticket
     ) -> tuple[ClassificationResult, int]:
         for attempt in range(1, self.max_retries + 1):
+            print(f"[ticket:{ticket.id}] classifying (attempt {attempt}/{self.max_retries})...")
             try:
                 result = await self.classifier.classify(ticket.subject, ticket.body)
                 return result, attempt
@@ -147,6 +159,11 @@ class TicketWorker:
                     raise
                 delay = self.retry_base_delay * (2 ** (attempt - 1))
                 jitter = random.uniform(0, 0.25 * self.retry_base_delay)
-                await asyncio.sleep(delay + jitter)
+                wait = delay + jitter
+                print(
+                    f"[ticket:{ticket.id}] attempt {attempt}/{self.max_retries} failed "
+                    f"({type(exc).__name__}) -> retrying in {wait:.2f}s"
+                )
+                await asyncio.sleep(wait)
 
         raise RuntimeError("Unreachable")

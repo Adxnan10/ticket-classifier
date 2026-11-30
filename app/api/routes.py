@@ -57,6 +57,7 @@ async def create_ticket(
             detail=f"Ticket '{payload.id}' already exists.",
         )
 
+    print(f"[ticket:{ticket.id}] ingested -> pending")
     worker.notify()
     return TicketResponse.model_validate(ticket)
 
