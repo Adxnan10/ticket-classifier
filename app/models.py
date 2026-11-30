@@ -1,1 +1,0 @@
-# TODO: pydantic model for the ticket
