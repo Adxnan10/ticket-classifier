@@ -1,3 +1,5 @@
+"""Uniform JSON error handlers for HTTP, validation, and unexpected errors."""
+
 from __future__ import annotations
 
 from fastapi import FastAPI, Request, status
@@ -5,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.schemas import ErrorDetail, ErrorResponse
+from app.db.schemas import ErrorDetail, ErrorResponse
 
 
 def _json_error(

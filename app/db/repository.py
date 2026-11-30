@@ -6,7 +6,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.schemas import (
+from app.db.schemas import (
     Category,
     ClassificationResult,
     Priority,
@@ -14,7 +14,7 @@ from app.schemas import (
     Ticket,
     TicketCreate,
 )
-from app.utils.datetime import utc_now
+from app.db.session import utc_now
 
 
 class DuplicateTicketError(Exception):

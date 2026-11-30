@@ -9,8 +9,8 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app import repository
-from app.schemas import ClassificationResult, Ticket
+from app.db import repository
+from app.db.schemas import ClassificationResult, Ticket
 
 logger = logging.getLogger(__name__)
 

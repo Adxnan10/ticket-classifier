@@ -7,9 +7,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import repository
-from app.db import get_session
-from app.schemas import (
+from app.db import repository
+from app.db.schemas import (
     Category,
     ErrorResponse,
     Priority,
@@ -18,6 +17,7 @@ from app.schemas import (
     TicketListResponse,
     TicketResponse,
 )
+from app.db.session import get_session
 from app.worker import TicketWorker
 
 router = APIRouter(

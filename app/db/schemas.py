@@ -7,17 +7,13 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import Integer, String, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
-from app.utils.datetime import UTCDateTime, utc_now
+from app.db.session import Base, UTCDateTime, utc_now
 
 Category = Literal["billing", "technical", "account", "other"]
 Priority = Literal["low", "medium", "high"]
 Status = Literal["pending", "processing", "classified", "failed"]
-
-
-class Base(DeclarativeBase):
-    pass
 
 
 class Ticket(Base):

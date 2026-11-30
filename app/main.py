@@ -5,10 +5,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import router
+from app.api import register_error_handlers, router
 from app.config import Settings, get_settings
 from app.db import create_engine_and_sessionmaker, init_db
-from app.errors import register_error_handlers
 from app.llm import LiteLLMClient, LLMClassifier, PROMPT_VERSION
 from app.worker import Classifier, TicketWorker
 
