@@ -19,17 +19,6 @@ class Classifier(Protocol):
     async def classify(self, subject: str, body: str) -> ClassificationResult: ...
 
 
-class StubClassifier:
-    """Placeholder classifier"""
-
-    async def classify(self, subject: str, body: str) -> ClassificationResult:
-        return ClassificationResult(
-            category="other",
-            priority="low",
-            summary="Placeholder classification",
-        )
-
-
 class TicketWorker:
     def __init__(
         self,
