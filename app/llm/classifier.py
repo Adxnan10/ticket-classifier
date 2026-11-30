@@ -47,12 +47,16 @@ class LiteLLMClient:
         self.model = model
         self.timeout = timeout
 
+    def __str__(self) -> str:
+        return f"LiteLLM({self.model})"
+
     async def complete(self, system_prompt: str, user_prompt: str) -> str:
         # Lazy import avoids LiteLLM's startup overhead and cost-map fetch in offline tests.
         os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
-        from litellm import acompletion
+        import litellm
 
-        response = await acompletion(
+        litellm.turn_on_debug()
+        response = await litellm.acompletion(
             model=self.model,
             messages=[
                 {"role": "system", "content": system_prompt},
@@ -75,6 +79,9 @@ class FakeLLMClient:
 
     def __init__(self, *, latency_seconds: float = 0.05) -> None:
         self.latency_seconds = latency_seconds
+
+    def __str__(self) -> str:
+        return "FakeLLMClient"
 
     async def complete(self, system_prompt: str, user_prompt: str) -> str:
         if self.latency_seconds > 0:
@@ -114,6 +121,9 @@ class FakeLLMClient:
 class LLMClassifier:
     def __init__(self, client: LLMClient) -> None:
         self.client = client
+
+    def __str__(self) -> str:
+        return str(self.client)
 
     async def classify(self, subject: str, body: str) -> ClassificationResult:
         clean_subject, clean_body, flagged = inspect_and_sanitize(subject, body)

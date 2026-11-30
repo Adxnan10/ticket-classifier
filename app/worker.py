@@ -57,6 +57,7 @@ class TicketWorker:
 
         self._stopping = False
         self._wake.set()
+        print(f"[worker] started (classifier={self.classifier})")
         self._loop_task = asyncio.create_task(self._loop(), name="ticket-worker")
 
     async def stop(self) -> None:
@@ -135,15 +136,18 @@ class TicketWorker:
                 prompt_version=self.prompt_version,
             )
         print(
-            f"[ticket:{ticket.id}] classified -> category={result.category}, "
-            f"priority={result.priority} (attempts={attempts})"
+            f"[ticket:{ticket.id}] classified via {self.classifier} -> "
+            f"category={result.category}, priority={result.priority} (attempts={attempts})"
         )
 
     async def _classify_with_retries(
         self, ticket: Ticket
     ) -> tuple[ClassificationResult, int]:
         for attempt in range(1, self.max_retries + 1):
-            print(f"[ticket:{ticket.id}] classifying (attempt {attempt}/{self.max_retries})...")
+            print(
+                f"[ticket:{ticket.id}] classifying via {self.classifier} "
+                f"(attempt {attempt}/{self.max_retries})..."
+            )
             try:
                 result = await self.classifier.classify(ticket.subject, ticket.body)
                 return result, attempt
