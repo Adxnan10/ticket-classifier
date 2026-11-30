@@ -8,21 +8,25 @@ from fastapi import FastAPI
 from app.api import register_error_handlers, router
 from app.config import Settings, get_settings
 from app.db import create_engine_and_sessionmaker, init_db
-from app.llm import LiteLLMClient, LLMClassifier, PROMPT_VERSION
+from app.llm import FakeLLMClient, LiteLLMClient, LLMClassifier, PROMPT_VERSION
 from app.worker import Classifier, TicketWorker
 
 
 def create_app(
     settings: Settings | None = None,
     classifier: Classifier | None = None,
+    *,
+    retry_base_delay: float = 1.0,
+    poll_interval: float = 1.0,
+    shutdown_timeout: float = 10.0,
 ) -> FastAPI:
     resolved_settings = settings or get_settings()
-    resolved_classifier = classifier or LLMClassifier(
-        LiteLLMClient(
-            model=resolved_settings.llm_model,
-            api_key=resolved_settings.openrouter_api_key,
-        )
-    )
+    if classifier is not None:
+        resolved_classifier = classifier
+    elif resolved_settings.use_live_llm:
+        resolved_classifier = LLMClassifier(LiteLLMClient(model=resolved_settings.llm_model))
+    else:
+        resolved_classifier = LLMClassifier(FakeLLMClient())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
@@ -35,6 +39,9 @@ def create_app(
             session_factory=session_factory,
             classifier=resolved_classifier,
             prompt_version=PROMPT_VERSION,
+            retry_base_delay=retry_base_delay,
+            poll_interval=poll_interval,
+            shutdown_timeout=shutdown_timeout,
         )
         app.state.session_factory = session_factory
         app.state.worker = worker

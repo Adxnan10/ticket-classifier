@@ -1,4 +1,8 @@
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Load .env into os.environ so LiteLLM picks up any provider key (OpenRouter, OpenAI, Anthropic, Gemini).
+load_dotenv()
 
 
 class Settings(BaseSettings):
@@ -9,7 +13,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = "sqlite+aiosqlite:///./tickets.db"
-    openrouter_api_key: str | None = None
+    use_live_llm: bool = False
     llm_model: str = "openrouter/deepseek/deepseek-v4.1-flash"
 
 
